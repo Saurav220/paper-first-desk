@@ -149,16 +149,27 @@ def cmd_init(args):
 # ---------------------------------------------------------------- data
 
 def cmd_check_data(args):
-    rows = read_rows(args.csv)
-    if not rows:
+    def block_file(problem):
         return emit({
             "rows_checked": 0,
             "second_source_rows_compared": 0,
-            "blocked": [{"row": None, "key": None, "problems": ["no data rows"]}],
+            "blocked": [{"row": None, "key": None, "problems": [problem]}],
             "confirmed_outliers": [],
             "second_source_disagreements": [],
             "verdict": "BLOCKED",
         }, 2)
+
+    required = ("timestamp", "symbol", "open", "high", "low", "close", "volume", "source")
+    with open(args.csv, newline="", encoding="utf-8-sig") as fh:
+        reader = csv.DictReader(fh)
+        if reader.fieldnames is not None:
+            missing = [name for name in required if name not in reader.fieldnames]
+            if missing:
+                return block_file("missing required columns: " + ", ".join(missing))
+        rows = list(reader)
+    if not rows:
+        return block_file("no data rows")
+
     blocked = []
     seen = set()
     closes_by_symbol = {}

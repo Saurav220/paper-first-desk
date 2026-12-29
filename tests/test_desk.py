@@ -67,6 +67,19 @@ class DeskTest(unittest.TestCase):
         self.assertEqual(out["verdict"], "BLOCKED")
         self.assertTrue(any("outlier" in p for b in out["blocked"] for p in b["problems"]))
 
+    def test_check_data_names_missing_columns_before_checking_rows(self):
+        path = os.path.join(self.dir, "missing.csv")
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            fh.write("timestamp,symbol,open,high,low,volume\n")
+            fh.write("2024-01-01,DEMO,100,101,99,1000\n")
+        code, out = run("check-data", path)
+        self.assertEqual((code, out["verdict"]), (2, "BLOCKED"))
+        self.assertEqual(out["rows_checked"], 0)
+        self.assertEqual(out["blocked"], [{
+            "row": None, "key": None,
+            "problems": ["missing required columns: close, source"],
+        }])
+
     def test_check_data_accepts_utf8_bom(self):
         path = os.path.join(self.dir, "bom.csv")
         with open(path, "w", newline="", encoding="utf-8") as fh:
