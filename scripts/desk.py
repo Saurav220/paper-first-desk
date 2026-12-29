@@ -674,6 +674,23 @@ def cmd_brief(args):
 
 # ---------------------------------------------------------------- main
 
+def positive_float(value):
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError("must be a finite positive number")
+    return number
+
+
+def positive_int(value):
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be a positive integer") from None
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
+
+
 def nonnegative_cost(value):
     cost = float(value)
     if not math.isfinite(cost) or cost < 0:
@@ -693,8 +710,8 @@ def main(argv=None):
 
     p = sub.add_parser("regime")
     p.add_argument("csv"); p.add_argument("--symbol")
-    p.add_argument("--target-vol", type=float, default=0.15)
-    p.add_argument("--periods-per-year", type=int, default=365)
+    p.add_argument("--target-vol", type=positive_float, default=0.15)
+    p.add_argument("--periods-per-year", type=positive_int, default=365)
     p.set_defaults(fn=cmd_regime)
 
     p = sub.add_parser("backtest")

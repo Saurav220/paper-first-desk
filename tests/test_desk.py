@@ -226,6 +226,28 @@ class DeskTest(unittest.TestCase):
         self.assertIn(["calm", "calm_twin"], out["groups_sharing_a_slot"])
         self.assertAlmostEqual(sum(out["allocation"].values()) + out["cash"], 1.0, places=3)
 
+    def test_regime_rejects_invalid_parameters(self):
+        for flag in ("--target-vol", "--periods-per-year"):
+            for value in ("0", "-1", "nan", "inf", "-inf"):
+                with self.subTest(flag=flag, value=value):
+                    proc = subprocess.run(
+                        [sys.executable, DESK, "regime", "missing.csv", f"{flag}={value}"],
+                        capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 2)
+                    self.assertIn(f"argument {flag}:", proc.stderr)
+                    self.assertIn("positive", proc.stderr)
+                    self.assertNotIn("Traceback", proc.stderr)
+
+    def test_regime_labels_calm_and_wild_series(self):
+        path = os.path.join(self.dir, "prices.csv")
+        for label, closes in (("calm", [100] * 12), ("wild", [100, 110] * 6)):
+            with self.subTest(label=label):
+                write_prices(path, closes)
+                code, out = run("regime", path, "--target-vol", "0.15",
+                                "--periods-per-year", "252")
+                self.assertEqual(code, 0)
+                self.assertEqual(out["label"], label)
+
     def test_regime_and_auditor(self):
         prices = os.path.join(self.dir, "prices.csv")
         write_prices(prices, trending_closes(200))
